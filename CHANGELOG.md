@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.2
+
+- The API key is read through Hermes' profile secret scope
+  (`agent.secret_scope.get_secret`) instead of the bare process environment,
+  so a gateway serving several profiles never hands one profile another's key.
+  The few-second config cache re-checks the key on every call for the same
+  reason.
+- The User-Agent now carries the real version (it still said 0.1.0).
+- `/openalex` prints plain text in the Hermes Desktop chat and the classic CLI,
+  which show command output verbatim; messaging platforms still get markdown.
+  A work whose open-access link is its DOI lists it once, and a clipped
+  abstract ends with an ellipsis.
+
 ## 0.1.1
 
 - Reserve session budget before each request, including retries. Record failed
