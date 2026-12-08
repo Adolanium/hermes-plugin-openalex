@@ -52,7 +52,7 @@ ENTITIES = (
 )
 
 DEFAULT_USER_AGENT = (
-    "hermes-plugin-openalex/0.1.2 (+https://github.com/Adolanium/hermes-plugin-openalex)"
+    "hermes-plugin-openalex/0.1.3 (+https://github.com/Adolanium/hermes-plugin-openalex)"
 )
 
 

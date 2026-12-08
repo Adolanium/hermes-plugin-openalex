@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.3
+
+- `/openalex` output no longer shows stray underscores in the Hermes Desktop
+  chat when an italic abstract or hint holds an underscore of its own.
+
 ## 0.1.2
 
 - The API key is read through Hermes' profile secret scope
