@@ -71,3 +71,8 @@ def test_work_lists_an_open_access_link_once_and_marks_a_clipped_abstract():
     text = slash._fmt_work(record)
     assert "https://peerj.com/articles/4375.pdf" in text
     assert text.endswith("_short_")
+
+
+def test_plain_strips_italics_that_contain_underscores():
+    raw = "Title\n\n_Water (H_2O) splits on the cathode._"
+    assert slash._plain(raw) == "Title\n\nWater (H_2O) splits on the cathode."
