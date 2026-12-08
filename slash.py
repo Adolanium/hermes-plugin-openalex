@@ -57,12 +57,15 @@ def _fmt_work(record: dict[str, Any]) -> str:
             names += f" and {record.get('author_count', 0) - len(authors[:5])} more"
         lines.append(f"\n{names}")
 
-    if record.get("doi"):
-        lines.append(f"\nhttps://doi.org/{record['doi']}")
-    if record.get("oa_url"):
+    doi_url = f"https://doi.org/{record['doi']}" if record.get("doi") else None
+    if doi_url:
+        lines.append(f"\n{doi_url}")
+    if record.get("oa_url") and record["oa_url"] != doi_url:
         lines.append(record["oa_url"])
-    if record.get("abstract"):
-        lines.append(f"\n_{record['abstract'][:400]}_")
+    abstract = record.get("abstract") or ""
+    if abstract:
+        clipped = abstract[:400].rstrip() + ("…" if len(abstract) > 400 else "")
+        lines.append(f"\n_{clipped}_")
     if record.get("is_retracted"):
         lines.append("\n**RETRACTED**")
     return "\n".join(lines)
@@ -96,7 +99,40 @@ def _fmt_matches(result: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-def handle_slash(raw_args: str) -> str:
+# Surfaces that print command output as-is instead of rendering markdown.
+_VERBATIM_SURFACES = frozenset({"local", "cli", "desktop"})
+_BOLD = re.compile(r"\*\*(.+?)\*\*")
+_CODE = re.compile(r"`([^`\n]+)`")
+# ``_italic_`` as a whole word, never the underscores inside snake_case names.
+_ITALIC = re.compile(r"(?<!\S)_([^_\n]+)_(?!\S)")
+
+
+def _plain(text: str) -> str:
+    """Drop markdown markers for surfaces that show command output verbatim.
+
+    Hermes Desktop and the classic CLI print slash-command output as plain
+    text, so ``**bold**``, inline code and fences would show their markers.
+    """
+    lines = ["" if line.startswith("```") else line for line in text.split("\n")]
+    text = re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip("\n")
+    text = _BOLD.sub(r"\1", text)
+    text = _CODE.sub(r"\1", text)
+    return _ITALIC.sub(r"\1", text)
+
+
+def handle_slash(raw_args: str, *, platform: str = "") -> str:
+    """Entry point. Returns markdown, or plain text where markdown is not rendered.
+
+    Hermes passes ``platform`` to handlers that declare it. Messaging platforms
+    render markdown; the Desktop chat and the classic CLI (``local``, ``cli``,
+    ``desktop``) print it verbatim. Older releases call ``handle_slash(raw_args)``
+    alone and keep the markdown.
+    """
+    text = _dispatch(raw_args)
+    return _plain(text) if platform in _VERBATIM_SURFACES else text
+
+
+def _dispatch(raw_args: str) -> str:
     argument = (raw_args or "").strip()
     if not argument or argument.lower() in {"help", "-h", "--help", "?"}:
         return _USAGE
